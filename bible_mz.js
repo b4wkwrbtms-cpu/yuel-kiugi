@@ -6,7 +6,7 @@
      설교 전문을 끝까지 읽으면 달란트(처음 +3, 다시 읽기 +1, 같은 설교는 하루 한 번).
    유엘이키우기의 읽기 보상(끝까지 읽고 시간 차면 체크·달란트)은 그대로. 이 파일은 index.html 본문 스크립트 뒤에 붙어 renderReader·openReader·rdEndHTML을 덮어씀. */
 (function () {
-  const MZ_VER = "y25";
+  const MZ_VER = "y26";
   const $ = id => document.getElementById(id);
   const bibleMz = new Map(), bibleX = new Map(), bibleNt = new Map(), bibleHe = new Map();
   let bibleLin = null, bibleLinP = null, XB = null;
@@ -139,7 +139,7 @@
           ls = r.h; ppn = r.open; inpp = /^p..[ty]?(?!s)/.test(dgc[0] || "");
         } else ls = mzLines(mz.v[n - 1]).map((t, k) => { const sup = /^\s*〔.*〕\s*$/.test(t); return `${labs[k] ? spLabel(labs[k]) : ""}<span class="ln${sup ? " sup-t" : ""}${labs[k] ? " sq" : ""}">${k === 0 ? num : ""}${glWrap(markLine(t, lin[n], links, done))}</span>`; }).join("");
         if (n === 1 && o.sp && x && x.dq && x.dq[0]) html += `<p class="d-run"><b>${esc(x.dq[0])}</b>의 말씀이 ${esc(x.dq[1])}부터 이어지고 있어요</p>`;
-        html += (heads[n] ? `<h4 class="rd-h${inpp ? " in-pp" : ""}">${esc(heads[n])}</h4>` : "") + `<p class="mz${x && x.dg && o.sp ? " dgm" : ""}${ppn ? " ppn" : ""}">${ls}</p>`;
+        html += (heads[n] ? `<h4 class="rd-h${inpp ? " in-pp" : ""}">${esc(heads[n])}</h4>` : "") + `<p class="mz${x && x.dg && o.sp && (!x.dgh || (dgc && dgc.length)) ? " dgm" : ""}${ppn ? " ppn" : ""}">${ls}</p>`;
       } else html += `<p class="kv">${num}${markLine(krv[n - 1], lin[n], null, done)}</p>`;
     }
     return html;

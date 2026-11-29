@@ -6,7 +6,7 @@
      설교 전문을 끝까지 읽으면 달란트(처음 +3, 다시 읽기 +1, 같은 설교는 하루 한 번).
    유엘이키우기의 읽기 보상(끝까지 읽고 시간 차면 체크·달란트)은 그대로. 이 파일은 index.html 본문 스크립트 뒤에 붙어 renderReader·openReader·rdEndHTML을 덮어씀. */
 (function () {
-  const MZ_VER = "y23";
+  const MZ_VER = "y24";
   const $ = id => document.getElementById(id);
   const bibleMz = new Map(), bibleX = new Map(), bibleNt = new Map(), bibleHe = new Map();
   let bibleLin = null, bibleLinP = null, XB = null;
@@ -70,6 +70,37 @@
     out.forEach(s => { html += esc(text.slice(p, s.a)); const t = esc(text.slice(s.a, s.z)); html += s.id ? `<a class="nl ${NK[s.k] ? NK[s.k][1] : ""}${s.lin ? " lin" : ""}" data-r="nt" data-nt="${esc(s.id)}" role="button" tabindex="0">${t}</a>` : `<u class="lin">${t}</u>`; p = s.z; });
     return html + esc(text.slice(p));
   }
+  function glWrap(h) { return h.split(/(<[^>]+>)/).map(x => x[0] === "<" ? x : x.replace(/\(([^()]{1,24})\)/g, '<span class="pgl">($1)</span>')).join(""); }
+  /* 11-29 대화 표시: 줄 부호(x.dg)대로 말풍선·밝은 종이로 묶는다 */
+  function dgLines(lns, cs, num) {
+    const RE = /^([bwp])([LR])(\d)([ty]?)(s?)(e?)(is|i)?(ie)?(?:\|([^|]*))?(?:\|(.*))?$/;
+    let out = "", grp = null, inn = false, numDone = false, open = false;
+    const close = () => { if (inn) { out += "</span>"; inn = false; } if (grp) { out += "</span>"; grp = null; } };
+    lns.forEach((ln, k) => {
+      const code = cs[k] || "";
+      if (code === "h") { out += `<span class="ln dh">${ln.h}</span>`; return; }
+      const nm = numDone ? "" : num; numDone = true;
+      const body = `<span class="ln${ln.sup ? " sup-t" : ""}">${nm}${ln.h}</span>`;
+      const m = RE.exec(code);
+      if (!m) { close(); out += body; open = false; return; }
+      const [, kind, side, col, ty, st, en, i1, i2, who, to] = m;
+      if (!grp || st) {
+        close();
+        const tag = who ? who + (ty === "y" ? " · 기도" : ty === "t" ? " · 속마음" : "") : (ty === "y" ? "기도" : ty === "t" ? "속마음" : "");
+        let hasE = !!en; for (let j = k + 1; !hasE && j < cs.length; j++) { const q = RE.exec(cs[j] || ""); if (!q || q[5]) break; if (q[6]) hasE = true; }
+        out += `<span class="dq ${kind} ${side} c${col}${st ? " s" : ""}${hasE ? " e" : ""}${ty === "t" ? " th" : ""}"${kind !== "p" && st && tag ? ` data-nm="${esc(tag)}"` : ""}>`;
+        if (kind === "p" && st && tag) out += `<span class="pq-h" aria-hidden="true"><i data-t="${esc(tag)}"></i><i class="r"></i>${to ? `<i data-t="${esc(to)}에게"></i>` : ""}</span>`;
+        grp = kind;
+      }
+      if (i1 === "is") { if (inn) out += "</span>"; out += '<span class="dq i">'; inn = true; }
+      out += body;
+      if (i2 && inn) { out += "</span>"; inn = false; }
+      open = !en;
+      if (en) close();
+    });
+    close();
+    return { h: out, open };
+  }
   function spLabel(l) {
     const [, who, to, kind, kt] = l; let h = `<span class="sp-lab"><b>${esc(who)}</b>`;
     if (kind === "thought") h += ` <i>속마음</i>`; else { if (to) h += `<span class="sp-ar">→</span>${esc(to)}`; if (kind === "prayer") h += ` <i>기도</i>`; else if (kind === "reported") h += ` <i>전달</i>`; }
@@ -101,15 +132,21 @@
       if (mz) {
         const labs = {}; if (o.sp && x && x.sp && x.sp[n]) x.sp[n].forEach(l => { if (!labs[l[0]]) labs[l[0]] = l; });
         const links = o.ln && x && x.ln ? x.ln[n] : null;
-        const ls = mzLines(mz.v[n - 1]).map((t, k) => { const sup = /^\s*〔.*〕\s*$/.test(t); return `${labs[k] ? spLabel(labs[k]) : ""}<span class="ln${sup ? " sup-t" : ""}${labs[k] ? " sq" : ""}">${k === 0 ? num : ""}${markLine(t, lin[n], links, done)}</span>`; }).join("");
-        html += (heads[n] ? `<h4 class="rd-h">${esc(heads[n])}</h4>` : "") + `<p class="mz">${ls}</p>`;
+        const dgc = o.sp && x && x.dg ? (x.dg[n] || []) : null;
+        let ls, ppn = false, inpp = false;
+        if (dgc) {
+          const r = dgLines(mzLines(mz.v[n - 1]).map((t, k) => ({ sup: /^\s*〔.*〕\s*$/.test(t), h: (labs[k] ? spLabel(labs[k]) : "") + glWrap(markLine(t, lin[n], links, done)) })), dgc, num);
+          ls = r.h; ppn = r.open; inpp = /^p..[ty]?(?!s)/.test(dgc[0] || "");
+        } else ls = mzLines(mz.v[n - 1]).map((t, k) => { const sup = /^\s*〔.*〕\s*$/.test(t); return `${labs[k] ? spLabel(labs[k]) : ""}<span class="ln${sup ? " sup-t" : ""}${labs[k] ? " sq" : ""}">${k === 0 ? num : ""}${glWrap(markLine(t, lin[n], links, done))}</span>`; }).join("");
+        if (n === 1 && o.sp && x && x.dq && x.dq[0]) html += `<p class="d-run"><b>${esc(x.dq[0])}</b>의 말씀이 ${esc(x.dq[1])}부터 이어지고 있어요</p>`;
+        html += (heads[n] ? `<h4 class="rd-h${inpp ? " in-pp" : ""}">${esc(heads[n])}</h4>` : "") + `<p class="mz${x && x.dg && o.sp ? " dgm" : ""}${ppn ? " ppn" : ""}">${ls}</p>`;
       } else html += `<p class="kv">${num}${markLine(krv[n - 1], lin[n], null, done)}</p>`;
     }
     return html;
   }
   function optPanel() {
     const o = rdOpt(), t = (k, on, label, sub) => `<button type="button" class="rd-op${on ? " on" : ""}" data-r="op" data-k="${k}" aria-pressed="${on}"><b>${label}</b><small>${sub}</small></button>`;
-    return `<div class="rd-ops">${t("sp", o.sp, "대화 이름표", "누가 누구에게 말하는지")}${t("ln", o.ln, "낱말 밑줄", "인물·지명·원어·생활")}${t("col", o.col, "색으로 구분", "인물·지명·원어·생활 색")}${t("flow", o.flow, "이야기 흐름", "족보·율법 접기")}${t("nonum", o.nonum, "절 번호 숨기기", "원어 메모는 절 번호로")}
+    return `<div class="rd-ops">${t("sp", o.sp, "대화 말풍선", "대화를 말풍선으로, 긴 말씀은 밝은 종이로")}${t("ln", o.ln, "낱말 밑줄", "인물·지명·원어·생활")}${t("col", o.col, "색으로 구분", "인물·지명·원어·생활 색")}${t("flow", o.flow, "이야기 흐름", "족보·율법 접기")}${t("nonum", o.nonum, "절 번호 숨기기", "원어 메모는 절 번호로")}
       <p class="rd-legend"><span class="k-person">인물</span><span class="k-place">지명</span><span class="k-hebrew">원어</span><span class="k-culture">생활·단위</span><span class="lg-lin">계보(빨간 밑줄)</span></p></div>`;
   }
   /* ---------- 읽기 화면 그리기 (유엘이의 renderReader를 덮음) ---------- */

@@ -6,7 +6,7 @@
      설교 전문을 끝까지 읽으면 달란트(처음 +3, 다시 읽기 +1, 같은 설교는 하루 한 번).
    유엘이키우기의 읽기 보상(끝까지 읽고 시간 차면 체크·달란트)은 그대로. 이 파일은 index.html 본문 스크립트 뒤에 붙어 renderReader·openReader·rdEndHTML을 덮어씀. */
 (function () {
-  const MZ_VER = "y28";
+  const MZ_VER = "y29";
   const $ = id => document.getElementById(id);
   const bibleMz = new Map(), bibleX = new Map(), bibleNt = new Map(), bibleHe = new Map();
   let bibleLin = null, bibleLinP = null, XB = null;
@@ -67,7 +67,7 @@
     const out = [];
     sp.forEach(s => { const prev = out[out.length - 1]; if (prev && s.a < prev.z) { if (s.lin && prev.id) prev.lin = true; else if (s.id && prev.lin && !prev.id && s.a === prev.a) { s.lin = true; out[out.length - 1] = s; } return; } out.push(s); });
     let html = "", p = 0;
-    out.forEach(s => { html += esc(text.slice(p, s.a)); const t = esc(text.slice(s.a, s.z)); html += s.id ? `<a class="nl ${NK[s.k] ? NK[s.k][1] : ""}${s.lin ? " lin" : ""}" data-r="nt" data-nt="${esc(s.id)}" role="button" tabindex="0">${t}</a>` : `<u class="lin">${t}</u>`; p = s.z; });
+    out.forEach(s => { html += esc(text.slice(p, s.a)); const t = esc(text.slice(s.a, s.z)); html += s.id ? `<a class="nl ${NK[s.k] ? NK[s.k][1] : ""}${s.lin ? " lin" : ""}${window.__kpS && window.__kpS.has(s.id) ? " kp" : ""}" data-r="nt" data-nt="${esc(s.id)}" role="button" tabindex="0">${t}</a>` : `<u class="lin">${t}</u>`; p = s.z; });
     return html + esc(text.slice(p));
   }
   function glWrap(h) { return h.split(/(<[^>]+>)/).map(x => x[0] === "<" ? x : x.replace(/\(([^()]{1,24})\)/g, '<span class="pgl">($1)</span>')).join(""); }
@@ -127,7 +127,7 @@
       const fi = folds.findIndex(f => n >= f[0] && n <= f[1]);
       if (fi >= 0) { if (!op[fi]) { if (n === folds[fi][0]) html += foldCard(folds[fi], fi, fi > 0 && folds[fi - 1][3] === folds[fi][3]); continue; } if (n === folds[fi][0]) html += `<button type="button" class="rd-fold-close" data-r="fold-close" data-i="${fi}">▲ ${esc(folds[fi][3])} · 다시 접기</button>`; }
       const sv = smvOf(b, c), hasS = !!(sv && sv.v && sv.v[n]), hasM = !!(x && x.vn && x.vn[n]), hasF = hasM && x.vn[n].some(m => m.fx), canTap = b <= 11 || hasM || hasS;
-      const vkM = hasM ? x.vn[n] : [], kKr = vkM.some(m => m.fx), kIx = vkM.some(m => m.ix || (!m.fx && m.m !== "사본 차이")), kMs = vkM.some(m => m.m === "사본 차이"), vkDots = (kKr ? '<i class="vd kr"></i>' : "") + (kIx ? '<i class="vd ix"></i>' : "") + (kMs ? '<i class="vd ms"></i>' : "") + (hasS ? '<i class="vd sm"></i>' : ""), vkCls = " vk" + (kKr ? " k-kr" : kIx ? " k-ix" : kMs ? " k-ms" : hasS ? " k-sm" : "");
+      window.__kpS = x ? (x.__kps || (x.__kps = new Set(Object.values(x.kp || {}).flat()))) : new Set(); const vkM = hasM ? x.vn[n] : [], kKr = vkM.some(m => m.fx), kIx = vkM.some(m => m.ix || (!m.fx && m.m !== "사본 차이")), kMs = vkM.some(m => m.m === "사본 차이"), vkDots = (kKr ? '<i class="vd kr"></i>' : "") + (kIx ? '<i class="vd ix"></i>' : "") + (kMs ? '<i class="vd ms"></i>' : "") + (hasS ? '<i class="vd sm"></i>' : "") + ((x && x.kp && x.kp[n]) ? '<i class="vd kp"></i>' : ""), kKp = !!(x && x.kp && x.kp[n]), vkCls = " vk" + (kKr ? " k-kr" : kKp ? " k-kp" : kIx ? " k-ix" : kMs ? " k-ms" : hasS ? " k-sm" : "");
       const num = o.nonum ? "" : `<sup class="${canTap ? "vn-t" : ""}${hasF ? " fx" : hasM ? " has" : ""}${hasS ? " sm" : ""}${vkCls}"${canTap ? ` data-r="vn" data-vn="${n}" role="button" tabindex="0"` : ""}>${n}${vkDots}</sup>`;
       if (mz) {
         const labs = {}; if (o.sp && x && x.sp && x.sp[n]) x.sp[n].forEach(l => { if (!labs[l[0]]) labs[l[0]] = l; });
@@ -247,7 +247,7 @@
       if (ln.length) { const nt = bibleNt.get(b); h += `<h4>이 절의 해설</h4><div class="nt-chips">${ln.map(l => `<button type="button" class="nt-chip ${NK[l[2]] ? NK[l[2]][1] : ""}" data-r="nt" data-nt="${esc(l[0])}">${esc(nt && nt[l[0]] ? nt[l[0]].t : l[1])}</button>`).join("")}</div>`; }
       const svv = (smvOf(b, c) || {}).v, sml = svv && svv[n] || [];
       if (sml.length) h += `<h4 class="vk-h sm">설교에서 이 말씀</h4>` + sml.map(m => smMentionHtml(m, true)).join("");
-      h += `<p class="vk-legend"><i class="vd kr"></i>빨강: 개역한글과 달라진 곳<i class="vd ix"></i>파랑: 원어로 본 중요한 의미·해석<i class="vd ms"></i>보라: 사본 차이<i class="vd sm"></i>초록: 설교에서 다룬 절</p>`;
+      h += `<p class="vk-legend"><i class="vd kr"></i>빨강: 개역한글과 달라진 곳<i class="vd ix"></i>파랑: 원어로 본 중요한 의미·해석<i class="vd ms"></i>보라: 사본 차이<i class="vd sm"></i>초록: 설교에서 다룬 절<i class="vd kp"></i>주황: 켈러라면 짚고 갈 곳</p>`;
       sheet(h, `${BOOKS[b][0]} ${c + 1}장`);
     };
     sheet(`<p class="rdmsg">불러오는 중…</p>`, `${BOOKS[b][0]} ${c + 1}장`);

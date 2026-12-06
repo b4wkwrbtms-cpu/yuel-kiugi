@@ -222,6 +222,7 @@ sup.vk.k-ix { color: #2f6fdb !important; font-weight: 800; }
 sup.vk.k-ms { color: #8b5cf6 !important; font-weight: 700; }
 sup.vk.k-sm { color: #2f9e5b !important; font-weight: 800; }
 i.vd { display: inline-block; width: .42em; height: .42em; border-radius: 50%; margin-left: 2px; vertical-align: .18em; font-style: normal; }
+sup.vk.k-kp { color: #e8730c !important; font-weight: 800; } i.vd.kp { background: #e8730c; } a.nl.kp { text-decoration-color: #e8730c !important; text-decoration-style: solid !important; text-decoration-thickness: 2px !important; }
 i.vd.kr { background: #d63a3a; } i.vd.ix { background: #2f6fdb; } i.vd.ms { background: #8b5cf6; } i.vd.sm { background: #2f9e5b; }
 h4.vk-h.kr { color: #d63a3a; } h4.vk-h.ix { color: #2f6fdb; } h4.vk-h.ms { color: #8b5cf6; } h4.vk-h.sm { color: #2f9e5b; }
 p.vk-legend { font-size: .78em; opacity: .8; margin-top: 1.2em; line-height: 1.9; } p.vk-legend i.vd { margin: 0 3px 0 8px; }
